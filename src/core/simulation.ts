@@ -4,7 +4,7 @@ import {
   argmax,
   createModel,
   evaluate,
-  firstLayerFilters,
+  learnedFilters,
   MODEL_BYTES,
   predict,
   sampleLosses,
@@ -49,7 +49,7 @@ export const DEFAULT_CONFIG: SimulationConfig = {
 };
 
 const BATCH_SIZE = 16;
-const TEST_SAMPLES = 400;
+export const TEST_SAMPLES = 400;
 const GALLERY_SAMPLES = 16;
 export const FILTERS_SHOWN = 9;
 
@@ -79,7 +79,7 @@ export interface ClientRound extends Decision {
   updateNorm: number;
   /** Cosine similarity with the aggregated update, from -1 to 1. */
   agreement: number;
-  /** First-layer weights of the model this client sent. */
+  /** What the model this client sent has learned, see `learnedFilters`. */
   filters: Float32Array;
 }
 
@@ -106,6 +106,7 @@ export class Simulation {
   readonly initial: InitialState;
   private readonly clients: Client[];
   private readonly testSet: Dataset;
+  private readonly initialParams: Float32Array;
   private global: Float32Array;
   private round = 0;
 
@@ -127,7 +128,8 @@ export class Simulation {
       return { id, isAttacker, data, classCounts: countClasses(data.labels), lossHistory: [] };
     });
     this.testSet = createDataset(TEST_SAMPLES, Rng.stream(seed, STREAM.test));
-    this.global = createModel(Rng.stream(seed, STREAM.model));
+    this.initialParams = createModel(Rng.stream(seed, STREAM.model));
+    this.global = this.initialParams;
 
     this.initial = {
       clients: this.clients.map(({ id, isAttacker, data, classCounts }) => ({
@@ -142,7 +144,7 @@ export class Simulation {
         .slice(0, GALLERY_SAMPLES)
         .map((image, i) => ({ image, label: this.testSet.labels[i] })),
       baseline: evaluate(this.global, this.testSet),
-      filters: firstLayerFilters(this.global, FILTERS_SHOWN),
+      filters: learnedFilters(this.global, this.initialParams, FILTERS_SHOWN),
     };
   }
 
@@ -195,7 +197,7 @@ export class Simulation {
           meanLoss: mean(losses),
           updateNorm,
           agreement: dot(update, merged) / Math.max(updateNorm * mergedNorm, 1e-12),
-          filters: firstLayerFilters(add(previous, update), FILTERS_SHOWN),
+          filters: learnedFilters(add(previous, update), this.initialParams, FILTERS_SHOWN),
         };
       }),
       metrics: evaluate(this.global, this.testSet),
@@ -205,7 +207,7 @@ export class Simulation {
         const label = argmax(probs);
         return { label, confidence: probs[label] };
       }),
-      filters: firstLayerFilters(this.global, FILTERS_SHOWN),
+      filters: learnedFilters(this.global, this.initialParams, FILTERS_SHOWN),
       bytesTransferred: round * 2 * this.clients.length * MODEL_BYTES,
     };
   }

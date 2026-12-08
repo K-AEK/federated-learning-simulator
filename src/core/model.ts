@@ -182,7 +182,10 @@ export function evaluate(params: Float32Array, data: Dataset): Metrics {
   };
 }
 
-/** Input weights of the first `count` hidden units; each one can be drawn as an image. */
-export function firstLayerFilters(params: Float32Array, count: number): Float32Array {
-  return params.slice(0, count * IMAGE_PIXELS);
+/**
+ * What the first `count` hidden units have learned: the change in their input
+ * weights since `initial`. Each unit can be drawn as an image.
+ */
+export function learnedFilters(params: Float32Array, initial: Float32Array, count: number): Float32Array {
+  return params.slice(0, count * IMAGE_PIXELS).map((weight, i) => weight - initial[i]);
 }
