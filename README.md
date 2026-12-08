@@ -1,6 +1,10 @@
 # Federated Learning Simulator
 
+[![CI](https://github.com/K-AEK/federated-learning-simulator/actions/workflows/ci.yml/badge.svg)](https://github.com/K-AEK/federated-learning-simulator/actions/workflows/ci.yml)
+
 Watch a fleet of vehicles learn to read traffic signs together without sharing a single image. Then attack the fleet, and see which aggregation strategy holds.
+
+**[Open the live demo](https://k-aek.github.io/federated-learning-simulator/)**
 
 ![One round of federated learning: broadcast, local training, upload, selection, aggregation, evaluation](docs/round.gif)
 
